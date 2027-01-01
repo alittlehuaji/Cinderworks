@@ -24,14 +24,14 @@
 
 ## 本地维护与导出
 
-本仓库由 Packwiz 管理。安装 Packwiz 后，在仓库根目录执行：
+本仓库由 Packwiz 管理。安装 Python 3.11+ 和 Packwiz 后，在仓库根目录执行：
 
 ```sh
 # 将元数据变更写入索引
 packwiz refresh
 
 # 导出供启动器导入的 Modrinth 整合包
-packwiz modrinth export
+python3 tools/pack.py build
 ```
 
 模组的元数据保存在 `mods/*.pw.toml`，而 `pack.toml` 和 `index.toml` 是整合包的版本与索引来源。请通过 Packwiz 添加、更新或移除模组，避免直接手改索引
@@ -213,196 +213,47 @@ packwiz modrinth export
 | Melody | 依赖 | 基于 OpenAL 的背景音乐播放库 | [modrinth.com/mod/melody](https://modrinth.com/mod/melody) |
 | DragonLib | 依赖 | 基于 Architectury API 的跨加载器模组库与开发框架 | [modrinth.com/mod/dragonlib](https://modrinth.com/mod/dragonlib) |
 
-## 自动发布脚本 `release.sh`
+## 构建与发布
 
-`release.sh` 以 `pack.toml` 的 `version` 为唯一版本来源，自动刷新 Packwiz 索引、执行发布前构建，并创建本地发布提交与版本标签。各阶段由独立函数实现，任一阶段失败都会立即停止，且不会自动删除已经生成的版本文件改动
-
-### 发布前准备
-
-1. 在 `pack.toml` 中修改 `version`，版本必须符合 SemVer，例如 `1.3.0` 或 `1.3.0-beta.1`
-2. 确认除 `pack.toml` 和 `index.toml`外没有未提交改动
-3. 确认本地已安装 `git`、`packwiz` 以及 `build.sh` 所需依赖
-
-### 用法
+使用 Python 3.11+ 标准库和 Packwiz。发布还需要 Git。下列命令从仓库根目录运行，也可以从其他目录通过脚本绝对路径调用。
 
 ```sh
-# 在本地创建发布提交和标签，检查无误后再手动推送
-./release.sh
-
-# 创建发布提交和标签，并原子推送当前分支与标签到 origin
-./release.sh --push
+python3 tools/pack.py --help
+python3 tools/pack.py version
+python3 tools/pack.py build
+python3 tools/pack.py build -o /tmp/Cinderworks.mrpack
 ```
 
-默认模式不会推送 Git 提交和标签，但构建仍需联网。脚本完成后会输出对应的原子推送命令，标签使用 `v<version>` 格式，例如版本 `1.3.0` 对应标签 `v1.3.0`
+默认输出到 `build/Cinderworks-<version>.mrpack`。自定义相对路径以调用目录为准。构建会刷新索引，若发现过期则保留刷新结果并停止，请检查差异后重试。只有构建验证通过才会替换已有输出。
 
-推送标签后，`.github/workflows/release.yml` 会构建 `.mrpack` 并创建 GitHub Release。通过 GitHub 页面手动触发该工作流时只会生成构建产物，不会创建 Release
+### 构建内容
 
-### 发布流程
+- `pack.toml` 顶层 `version` 使用无 `v` 前缀的 SemVer。标题模板 `client-overrides/config/customwindowtitle-client.toml` 的 `title` 中须有一个 `@PACK_VERSION@`，构建时替换为版本号，保留游戏使用的 `{mcversion}`。
+- Packwiz 导出后，工具将 `client-overrides/` 和可选的 `server-overrides/` 写到归档顶层。直接运行 Packwiz 导出会缺少这些文件。
+- 构建需联网。工具从 GitHub 最新正式 Release 下载汉化资源包，检查 SHA-256 和 ZIP 完整性后嵌入 `client-overrides/resourcepacks/`。新增资源包时在 `tools/build.py` 的 `RESOURCE_PACKS` 添加仓库名和文件名正则。避免与本地资源包同名。
 
-| 步骤 | 阶段 | 说明 |
-| --- | --- | --- |
-| `[1/9]` | 检查依赖 | 检查发布所需命令与项目文件 |
-| `[2/9]` | 检查 Git 仓库状态 | 拒绝 detached HEAD、未完成的 Git 操作、未跟踪文件和发布范围外的改动 |
-| `[3/9]` | 读取并校验版本 | 从 `pack.toml` 精确读取唯一的 `version` 字段并校验 SemVer |
-| `[4/9]` | 检查发布冲突 | 检查标签冲突，允许重试指向当前提交且版本文件未变的同名规范标签 |
-| `[5/9]` | 刷新 Packwiz 索引 | 执行 `packwiz refresh` |
-| `[6/9]` | 验证版本文件 | 确认只修改了允许的发布文件，且刷新前后的版本一致 |
-| `[7/9]` | 执行发布前构建 | 调用 `build.sh` 在临时目录生成并验证 `.mrpack` |
-| `[8/9]` | 创建发布提交与标签 | 仅暂存允许的发布文件，提交信息形如 `chore: 更新版本至 v1.3.0` |
-| `[9/9]` | 推送发布 | 仅在指定 `--push` 时原子推送当前分支与版本标签 |
+### 发布版本
 
-脚本使用 Bash 严格模式和统一错误处理。预期的校验错误会显示当前阶段和具体原因，未预期的命令失败还会显示行号、命令与状态码；临时文件会自动清理，但工作区中的版本文件改动会保留，方便排查后重新执行。脚本不会调用 `git reset --hard` 或 `git clean`
-
-## 自动化构建脚本 `build.sh`
-
-`build.sh` 用于一键导出 Modrinth 整合包（`.mrpack`），并自动完成两类额外工作：从 GitHub Releases 拉取、校验并嵌入外部资源包（如汉化资源包）；将仓库的 `client-overrides/` 等覆盖目录以正确的顶层路径注入整合包。相比手动执行 `packwiz modrinth export`，脚本额外完成版本校验与窗口标题渲染、索引一致性校验、资源包下载与 SHA-256 校验、ZIP 完整性校验，以及 overrides 目录的手动注入
-
-### 依赖
-
-脚本依赖以下命令，缺失会直接报错退出：
-
-| 命令 | 用途 |
-| --- | --- |
-| `python3`（3.11+） | 使用标准库解析 TOML、校验版本和渲染标题 |
-| `packwiz` | 刷新索引、导出整合包 |
-| `curl` | 下载 GitHub Release 资源 |
-| `jq` | 解析 GitHub API 响应 |
-| `unzip` | 校验资源包 ZIP 完整性 |
-| `zip` | 将资源包写入整合包 |
-| `sha256sum` | 校验资源包摘要 |
-| `cmp` | 比对刷新前后索引是否变更 |
-
-此外要求仓库根目录存在 `pack.toml` 与 `index.toml`
-
-### 用法
+在 `CHANGELOG.md` 顶部的 `## [Unreleased]` 下填写玩家可见的变更。保留原有版本章节和底部对比链接。空章节或只有分类标题时不能发布。先提交无关改动并处理未跟踪文件，发布只允许修改 `pack.toml`、`index.toml` 和 `CHANGELOG.md`。
 
 ```sh
-./build.sh <输出文件.mrpack>
+# 指定目标版本，在本地创建提交和标签
+python3 tools/pack.py release 1.4.0-beta.1
+
+# 也可一步发布并推送当前分支和标签至 origin
+python3 tools/pack.py release 1.4.0-beta.1 --push
+
+# 已在 pack.toml 填好版本时可省略版本参数
+python3 tools/pack.py release --push
 ```
 
-输出路径支持相对路径与绝对路径，扩展名必须为 `.mrpack`，否则报错退出。若文件已存在会被覆盖
+发布工具先检查工作区和标签，更新版本，按本地日期归档日志并重建空的 Unreleased 章节，然后刷新索引、执行临时构建、提交并创建 `v<version>` 标签。默认只在本地操作 Git。构建或推送失败时保留已完成的改动，修复问题后可用同一版本重试，已归档的日期不会改变。
 
-示例：
+### GitHub Actions
 
-```sh
-# 输出到当前目录
-./build.sh Cinderworks.mrpack
+推送匹配版本的标签会触发 `python3 tools/pack.py ci`。标签可带或不带 `v`，必须与整合包版本一致。GitHub Release 正文取自该版本的日志章节，唯一附件为 `Cinderworks.mrpack`。预发布版本自动标记为 Pre-release。手动触发只生成带短提交号的开发构建，不创建 Release。
 
-# 输出到绝对路径
-./build.sh /tmp/build/Cinderworks-1.0.0.mrpack
-```
-
-### 构建流程
-
-脚本固定执行 5 个阶段，每阶段失败即中止：
-
-| 步骤 | 阶段 | 说明 |
-| --- | --- | --- |
-| `[1/5]` | 校验版本并生成窗口标题 | 校验 SemVer，在临时目录渲染标题。失败时保留已有产物 |
-| `[2/5]` | 检查 Packwiz 索引 | 执行 `packwiz refresh` 并比对 `pack.toml`、`index.toml` 是否发生变化。若索引已过期（即 refresh 产生了未提交的变更），报错提示先提交变更再重试，避免导出与仓库状态不一致的产物 |
-| `[3/5]` | 导出 Modrinth 整合包 | 调用 `packwiz modrinth export` 生成基础 `.mrpack` |
-| `[4/5]` | 下载并校验资源包 | 逐个从配置的 GitHub Releases 下载资源包，校验 SHA-256 摘要与 ZIP 完整性后放入临时嵌入目录 |
-| `[5/5]` | 注入 overrides 与资源包 | 将仓库的 `client-overrides/`、`server-overrides/`（若存在）以顶层路径 `zip` 注入 `.mrpack`，随后注入已下载的资源包至 `client-overrides/resourcepacks/` |
-
-构建结束后会打印实际嵌入的资源包文件名与最终产物路径
-
-### 版本与窗口标题
-
-只需修改 `pack.toml` 顶层的 `version`，使用无 `v` 前缀的 SemVer。发布脚本创建带 `v` 的标签，CI 也接受无前缀标签。标签去掉可选的 `v` 后必须与整合包版本完全一致，包括预发布标识和构建元数据。
-
-在仓库根目录运行以下命令。校验失败时工具向标准错误输出原因并返回非零状态码。
-
-```sh
-python3 tools/version.py get
-python3 tools/version.py tag
-python3 tools/version.py check-tag "$(python3 tools/version.py tag)"
-python3 tools/version.py is-prerelease
-python3 -m unittest discover -s tools
-```
-
-`client-overrides/config/customwindowtitle-client.toml` 是模板，`title` 中必须有且仅有一个 `@PACK_VERSION@`。构建时用 `render-title` 将结果写入新的临时文件，保留游戏使用的 `{mcversion}`。直接复制源码模板会显示占位符，手动测试时可用 `python3 tools/version.py render-title <新文件路径>` 生成配置。
-
-### overrides 目录处理
-
-packwiz 导出时会将仓库根目录的所有文件塞进 `.mrpack` 的 `overrides/` 路径下。但 Modrinth 整合包格式中，"仅客户端"的覆盖文件应位于顶层的 `client-overrides/`，"仅服务端"的应位于 `server-overrides/`。若交由 packwiz 处理，这些目录会被错误嵌套成 `overrides/client-overrides/...`，启动器导入后无法被识别为客户端覆盖
-
-为避免此问题，脚本采用 **packwiz 只管模组、overrides 由脚本手动注入** 的分工：
-
-1. `.packwizignore` 中排除 `client-overrides/` 与 `server-overrides/`，使 packwiz 完全不索引这两个目录
-2. packwiz 导出基础 `.mrpack` 后，脚本在仓库根目录用 `zip -r` 将这两个目录以顶层路径写入整合包，排除标题模板，再注入临时目录中的实际标题和资源包
-
-涉及的 overrides 目录在脚本顶部的 `OVERRIDE_DIRS` 数组中声明：
-
-```bash
-declare -ra OVERRIDE_DIRS=(
-  "client-overrides"
-  "server-overrides"
-)
-```
-
-每个目录的处理规则：
-
-| 目录 | 行为 |
-| --- | --- |
-| `client-overrides` | 存在则打包，内容覆盖客户端实例（如游戏设置、客户端模组配置） |
-| `server-overrides` | 预留位，存在则打包，不存在自动跳过 |
-
-脚本下载的资源包会被放入 `client-overrides/resourcepacks/`，与仓库内已有的 `client-overrides/` 内容合并后一同注入，路径互不冲突
-
-> 注意：`client-overrides/mods/` 下的客户端专属模组由 packwiz 根据 `.pw.toml` 中的 `side = "client"` 标记自动归置，不属脚本管辖范围。脚本只接管 `config/`、`resourcepacks/` 等非模组覆盖文件
-
-### 配置资源包
-
-资源包列表在脚本顶部的 `RESOURCE_PACKS` 数组中声明，采用声明式配置。每条记录格式为：
-
-```bash
-名称|GitHub Releases API 地址|资源包文件名正则
-```
-
-三段以 `|` 分隔，均不可为空：
-
-| 字段 | 含义 |
-| --- | --- |
-| 名称 | 仅用于日志与错误信息展示，便于多包时定位问题 |
-| GitHub Releases API 地址 | 形如 `https://api.github.com/repos/<owner>/<repo>/releases/latest`，指向最新正式 Release |
-| 资源包文件名正则 | 用于从 Release 的 assets 中匹配目标资源包文件，取第一个匹配项 |
-
-默认配置：
-
-```bash
-declare -ra RESOURCE_PACKS=(
-  "汉化资源包|https://api.github.com/repos/alittlehuaji/Cinderworks-TranslatePack/releases/latest|^Cinderworks_TranslatePack\.zip$"
-)
-```
-
-新增资源包只需追加一行，无需改动其它逻辑：
-
-```bash
-declare -ra RESOURCE_PACKS=(
-  "汉化资源包|https://api.github.com/repos/alittlehuaji/Cinderworks-TranslatePack/releases/latest|^Cinderworks_TranslatePack\.zip$"
-  "音乐包|https://api.github.com/repos/xxx/MusicPack/releases/latest|^MusicPack-.*\.zip$"
-)
-```
-
-### 资源包校验机制
-
-每个资源包下载后须依次通过以下校验，任一失败即中止构建：
-
-1. **Asset 匹配** — Release 中存在与正则匹配的 asset
-2. **摘要存在** — GitHub 返回的 `digest` 字段必须为 `sha256:` 前缀格式
-3. **SHA-256 校验** — 下载内容与 GitHub 公布的摘要一致
-4. **ZIP 完整性** — `unzip -t` 通过，确保文件未损坏
-
-校验失败时错误信息以 `[资源包名称]` 为前缀，多包场景下可快速定位是哪个包失败
-
-### 限制
-
-- 仅支持从 **GitHub Releases** 拉取资源包，暂不支持直链或其它平台
-- 仅匹配最新正式 Release（`/releases/latest`），不含预发布
-- 资源包固定嵌入至 `client-overrides/resourcepacks/`。如需首次启动时启用某个资源包，还必须在 `client-overrides/options.txt` 的 `resourcePacks` 中加入对应的 `file/<资源包文件或目录名>` 标识
-- 要求 GitHub Release 的 asset 提供 `sha256` 摘要字段，否则报错
-- overrides 目录仅支持仓库内的 `client-overrides/` 与 `server-overrides/`，其它覆盖路径需扩展 `OVERRIDE_DIRS`
-- `.packwizignore` 必须同步排除 `OVERRIDE_DIRS` 中声明的目录，否则 packwiz 会重复索引导致路径冲突
+运行离线测试使用 `python3 -m unittest discover -s tools/tests`。测试在临时仓库中验证发布，不向真实远端推送。
 
 ## 致谢
 

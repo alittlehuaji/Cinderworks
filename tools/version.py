@@ -1,13 +1,7 @@
 """从项目根目录读取整合包版本，供构建、发布和 CI 共用。"""
 
-import argparse
 from pathlib import Path
 import re
-import sys
-
-if sys.version_info < (3, 11):
-    sys.exit("错误: 需要 Python 3.11 或更高版本")
-
 import tomllib
 
 PACK = Path("pack.toml")
@@ -24,6 +18,10 @@ SEMVER = re.compile(
 def read_version():
     with PACK.open("rb") as source:
         version = tomllib.load(source).get("version")
+    return validate(version)
+
+
+def validate(version):
     if not isinstance(version, str) or not (match := SEMVER.fullmatch(version)):
         raise ValueError(f"{PACK} 顶层 version 必须是无 v 前缀的 SemVer 字符串，实际为 {version!r}")
     pre = match["pre"]
@@ -32,7 +30,7 @@ def read_version():
     return version, pre is not None
 
 
-def render_title(version, output):
+def render_title(version):
     template = TITLE.read_bytes().decode("utf-8")
     title = tomllib.loads(template).get("title")
     if not isinstance(title, str) or title.count(TOKEN) != 1 or template.count(TOKEN) != 1:
@@ -40,37 +38,28 @@ def render_title(version, output):
     rendered = template.replace(TOKEN, version)
     if tomllib.loads(rendered)["title"] != title.replace(TOKEN, version):
         raise ValueError(f"{TITLE} 的版本占位符必须直接写在 title 中")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("xb") as target:
-        target.write(rendered.encode("utf-8"))
+    return rendered.encode("utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("get")
-    commands.add_parser("tag")
-    commands.add_parser("is-prerelease")
-    commands.add_parser("check-tag").add_argument("tag")
-    commands.add_parser("render-title").add_argument("output", type=Path)
-    args = parser.parse_args()
-    version, prerelease = read_version()
-    tag = f"v{version}"
-    if args.command == "get":
-        print(version)
-    elif args.command == "tag":
-        print(tag)
-    elif args.command == "is-prerelease":
-        print("true" if prerelease else "false")
-    elif args.command == "check-tag":
-        if args.tag not in (version, tag):
-            raise ValueError(f"标签 {args.tag!r} 与 {PACK} 版本 {version} 不一致")
-    elif args.command == "render-title":
-        render_title(version, args.output)
+def tag(version):
+    return "v" + validate(version)[0]
 
 
-if __name__ == "__main__":
-    try:
-        main()
-    except (ValueError, OSError) as error:
-        sys.exit(f"错误: {error}")
+def check_tag(version, ref):
+    if ref not in (version, tag(version)):
+        raise ValueError(f"标签 {ref!r} 与整合包版本 {version} 不一致")
+
+
+def updated_pack(version):
+    """只替换 Packwiz 写出的顶层版本行，并核对其他 TOML 值。"""
+    validate(version)
+    source = PACK.read_bytes().decode("utf-8")
+    expected = tomllib.loads(source)
+    expected["version"] = version
+    result, count = re.subn(
+        r"""(?m)^([ \t]*version[ \t]*=[ \t]*)(["'])[^"'\r\n]*\2""",
+        lambda m: m[1] + m[2] + version + m[2], source, count=1,
+    )
+    if not count or tomllib.loads(result) != expected:
+        raise ValueError("无法安全替换 pack.toml 顶层版本")
+    return result.encode("utf-8")

@@ -21,8 +21,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      artifact_name: ${{ steps.metadata.outputs.artifact_name }}
-      prerelease: ${{ steps.metadata.outputs.prerelease }}
+      artifact_name: ${{ steps.build.outputs.artifact_name }}
+      prerelease: ${{ steps.build.outputs.prerelease }}
 
     steps:
       - name: 检出仓库
@@ -34,31 +34,6 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-
-      - name: 确定版本与产物名称
-        id: metadata
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          SHORT_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-
-          pack_version="$(python3 tools/version.py get)"
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            python3 tools/version.py check-tag "$REF_NAME"
-            artifact_version="$pack_version"
-            prerelease="$(python3 tools/version.py is-prerelease)"
-            echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-          else
-            artifact_version="${pack_version}-dev.${SHORT_SHA:0:7}"
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          artifact_name="Cinderworks-${artifact_version}"
-          echo "pack_version=$pack_version" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
-          echo "artifact_path=build/Cinderworks.mrpack" >> "$GITHUB_OUTPUT"
 
       - name: 配置 Go
         uses: actions/setup-go@v7
@@ -75,17 +50,16 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: 构建 Modrinth 整合包
-        env:
-          ARTIFACT_PATH: ${{ steps.metadata.outputs.artifact_path }}
-        run: |
-          set -euo pipefail
-          bash build.sh "$ARTIFACT_PATH"
+        id: build
+        run: python3 tools/pack.py ci
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.metadata.outputs.artifact_name }}
-          path: ${{ steps.metadata.outputs.artifact_path }}
+          name: ${{ steps.build.outputs.artifact_name }}
+          path: |
+            build/Cinderworks.mrpack
+            build/release-notes.md
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
@@ -114,19 +88,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          artifact_path="dist/Cinderworks.mrpack"
-          test -s "$artifact_path"
-
-          args=(
-            "$TAG_NAME"
-            "$artifact_path"
-            --verify-tag
-            --generate-notes
-            --title "$TAG_NAME"
-          )
-
-          if [[ "$IS_PRERELEASE" == "true" ]]; then
-            args+=(--prerelease)
-          fi
-
-          gh release create "${args[@]}"
+          test -s dist/Cinderworks.mrpack
+          test -s dist/release-notes.md
+          gh release create "$TAG_NAME" dist/Cinderworks.mrpack \
+            --verify-tag --title "$TAG_NAME" --notes-file dist/release-notes.md \
+            --prerelease="$IS_PRERELEASE"

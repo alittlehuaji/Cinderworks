@@ -8,9 +8,8 @@ LICENSE
 README.md
 TODO.md
 docs/
-build.sh
-release.sh
 client-overrides/
 server-overrides/
 tools/
 upgrade_logs.md
+build/

@@ -2,8 +2,9 @@
 
 - [ ] 完善 Readme 模组列表
 - [ ] 完善服务端安装说明(Docs)
-- [x] 添加自动发布脚本（自动从 pack.toml 读取版本号并更新 customwindowtitle-client.toml，减少手动同步负担）
-- [x] 重构 build.sh 版本检查机制（精确比较 pack.toml 与 customwindowtitle-client.toml 中的版本）
+- [x] 发版时自动归档 `[Unreleased]`、更新对比链接并将版本正文用于 GitHub Release
+- [x] 统一 Python 构建和发布入口，支持指定版本、自动提交和原子推送
+- [x] 从 pack.toml 读取版本，在构建时渲染窗口标题
 - [x] 完善 README（说明手动触发 workflow 不创建 release）
 - [ ] 重构构建脚本(资源包下载过于依赖外部 Github API)
 - [ ] 创建 `server-overrides/` 时加入 `config/supplementaries-common.toml`，并设置 `tweaks.ai_tweaks.raiders_dismount_boats = false`
