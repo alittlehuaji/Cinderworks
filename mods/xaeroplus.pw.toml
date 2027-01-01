@@ -1,13 +1,13 @@
 name = "XaeroPlus"
-filename = "XaeroPlus-2.35.1+neoforge-1.21.1-WM1.44.2-MM26.4.2.jar"
+filename = "XaeroPlus-2.37.4+neoforge-1.21.1-WM1.47.0-MM26.6.0.jar"
 side = "client"
 
 [download]
-url = "https://cdn.modrinth.com/data/EnPUzSTg/versions/Y17B3NrY/XaeroPlus-2.35.1%2Bneoforge-1.21.1-WM1.44.2-MM26.4.2.jar"
+url = "https://cdn.modrinth.com/data/EnPUzSTg/versions/ZKExSVUy/XaeroPlus-2.37.4%2Bneoforge-1.21.1-WM1.47.0-MM26.6.0.jar"
 hash-format = "sha512"
-hash = "a399f95d5f3fc0c824a12832b0ab459a3ab31f9bd10b6a6bd411822be27e9cb5f310371c5b5947263202045e35adb8574aa45747b36a7ae816658084d3715780"
+hash = "1e0772dbafaa637240025646e0f46a5dcb7beba5bf6cf0c9e795d3ab8b4136ae0220d2802f85a6fdb67e569448721cfbfc28bd9fe90848df3cf3e25f5e21b487"
 
 [update]
 [update.modrinth]
 mod-id = "EnPUzSTg"
-version = "Y17B3NrY"
+version = "ZKExSVUy"

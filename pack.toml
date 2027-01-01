@@ -1,13 +1,13 @@
 name = "Cinderworks"
 author = "alittlehuaji"
-version = "1.3.0"
+version = "1.4.0-alpha.1"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "d0af75e0d643fdb56d0baf6c95c130646079b7a355e972cd4eaec840e964b40b"
+hash = "85f66899c8f141ad1d596c09f76e3e8b0c50b334a54fb71d738d7fca49f7a737"
 
 [versions]
 minecraft = "1.21.1"
-neoforge = "21.1.238"
+neoforge = "21.1.269"

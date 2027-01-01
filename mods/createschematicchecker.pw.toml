@@ -1,13 +1,13 @@
 name = "Create: SchematicChecker"
-filename = "createschematicchecker-1.21.27-6.0-neoforge-1.21.1.jar"
+filename = "createschematicchecker-3.34.78-6.0-neoforge-1.21.1.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/ULzrAD1U/versions/9ZsQlGjy/createschematicchecker-1.21.27-6.0-neoforge-1.21.1.jar"
+url = "https://cdn.modrinth.com/data/ULzrAD1U/versions/65U6agwm/createschematicchecker-3.34.78-6.0-neoforge-1.21.1.jar"
 hash-format = "sha512"
-hash = "5a53be1b942f477c559bafc22887903c815bbb426ecad29744e9fe9e2c8e1fd4edac50f3d1b4b6ab2caae8da21b953c0dc30728a17c4a7bab00b34e6816d44c7"
+hash = "b34848bd531b4fdbbfead57af93c359742be8298c4deca5bdb18ec31027ae3277bbb1be23df5a5c10676c5eb155dc89f68e3381564ca2d86bbb4ddc7514b8b40"
 
 [update]
 [update.modrinth]
 mod-id = "ULzrAD1U"
-version = "9ZsQlGjy"
+version = "65U6agwm"

@@ -1,13 +1,13 @@
 name = "Mellow"
-filename = "Mellow Shader v3.3.zip"
+filename = "Mellow v3.5.1.zip"
 side = "client"
 
 [download]
-url = "https://cdn.modrinth.com/data/BUxf36AP/versions/y6zWED9s/Mellow%20Shader%20v3.3.zip"
+url = "https://cdn.modrinth.com/data/BUxf36AP/versions/PBhzx8fG/Mellow%20v3.5.1.zip"
 hash-format = "sha512"
-hash = "ed952ab1ebb83de056d93d6cc484a29d369fc47764ee8738a81135d01c81c63e40990cc662bf7d2d60da9170601f8c12d748a09e0874dbbefa0d876d61b809d6"
+hash = "62a1892563f27fc1ae66e047d52f2b9979c7a67c5dab3ad14089aac721f840d3f663e5b7903de0b21fe3c1798eb5eb698b867483cc32f405153803ee05e898c6"
 
 [update]
 [update.modrinth]
 mod-id = "BUxf36AP"
-version = "y6zWED9s"
+version = "PBhzx8fG"

@@ -1,13 +1,13 @@
 name = "DragonLib"
-filename = "dragonlib-neoforge-1.21.1-beta-3.0.28.jar"
+filename = "dragonlib-3.1.2+mc1.21.1-neoforge.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/sbIsGaOV/versions/x376YU9w/dragonlib-neoforge-1.21.1-beta-3.0.28.jar"
+url = "https://cdn.modrinth.com/data/sbIsGaOV/versions/IRXf3hLr/dragonlib-3.1.2%2Bmc1.21.1-neoforge.jar"
 hash-format = "sha512"
-hash = "859ff5bcf97dab2afff7d75620a24bb2f472a75e8cbf04f536bb0d9655d1f7f5dbdcab8cf13ca706dfc57e0581bbb1d5e3331c3dfece7324761b9e55bcd62931"
+hash = "5cfbaab81592464d6721c42ec73f88e70d67b830d1e845b9143ef560526a2a0bb672460d8033c5bc7027049f2921be9b35b5c8c46d904ca84acc6dc9c3091d65"
 
 [update]
 [update.modrinth]
 mod-id = "sbIsGaOV"
-version = "x376YU9w"
+version = "IRXf3hLr"

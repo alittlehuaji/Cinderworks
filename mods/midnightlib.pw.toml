@@ -1,13 +1,13 @@
 name = "MidnightLib"
-filename = "midnightlib-neoforge-1.9.3+1.21.1.jar"
+filename = "midnightlib-neoforge-1.10.1+1.21.1.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/codAaoxh/versions/6Gv5jvTB/midnightlib-neoforge-1.9.3%2B1.21.1.jar"
+url = "https://cdn.modrinth.com/data/codAaoxh/versions/BnYxyl21/midnightlib-neoforge-1.10.1%2B1.21.1.jar"
 hash-format = "sha512"
-hash = "5913e7e8ebbffb72323514aa5bedce19056884416d0a33b38af1761ee74cfa600996cde9bd7d709ee2158476faa2e735b2e6ea6107296d471d2c5b7b35d9da6c"
+hash = "8f41256e67c5dbe444bd03a6ee5ab0870105cefab3b4d0492e5418d68cffe6607770075a6acb81b6ac717ef4cf93c1aa29ef19e6b901f35831d1225a798092e2"
 
 [update]
 [update.modrinth]
 mod-id = "codAaoxh"
-version = "6Gv5jvTB"
+version = "BnYxyl21"

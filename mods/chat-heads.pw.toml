@@ -1,13 +1,13 @@
 name = "Chat Heads"
-filename = "chat_heads-0.15.4-neoforge-1.21.jar"
+filename = "chat_heads-0.15.9-neoforge-1.21.jar"
 side = "client"
 
 [download]
-url = "https://cdn.modrinth.com/data/Wb5oqrBJ/versions/yluUzIX2/chat_heads-0.15.4-neoforge-1.21.jar"
+url = "https://cdn.modrinth.com/data/Wb5oqrBJ/versions/xfM5BDSy/chat_heads-0.15.9-neoforge-1.21.jar"
 hash-format = "sha512"
-hash = "34163a6fffd046a3b9f7dd42e4575e84f55a84744235c9d32938eb9b83b6af6fd4bad684fcd1bae1d98775aac79e83459d819599b632cdb2d1b4d19ce599bbb9"
+hash = "4e3b3f80d2ffd752d4798bfc2ef96c3d34c1cbeaf5ea23d5d92cb39508c905d6823000134de21099cac639266056232bf9305f30ce4e8120cac65d6e439160ca"
 
 [update]
 [update.modrinth]
 mod-id = "Wb5oqrBJ"
-version = "yluUzIX2"
+version = "xfM5BDSy"

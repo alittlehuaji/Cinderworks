@@ -1,13 +1,13 @@
 name = "[Let's Do] Vinery"
-filename = "letsdo-vinery-neoforge-1.5.3.jar"
+filename = "letsdo-vinery-neoforge-1.5.7.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/1DWmBJVA/versions/ZywXpLC6/letsdo-vinery-neoforge-1.5.3.jar"
+url = "https://cdn.modrinth.com/data/1DWmBJVA/versions/UG2rQTsV/letsdo-vinery-neoforge-1.5.7.jar"
 hash-format = "sha512"
-hash = "1a99d218420f57733ec133f059e9491fa1a1ec915e2e350c54a38d6fddb5332a61608ffd3703594faf2924dcc8e9d387ca2573f3816c6b82251046df0cdea122"
+hash = "15efebb6efd116b5e474242dfc89cabe2a2687edbf3e70b636a45b329a1f27cc368e5bc131fc67b63a46d6bb41e1443227894181bbb499facb3664f7d1a3bc5d"
 
 [update]
 [update.modrinth]
 mod-id = "1DWmBJVA"
-version = "ZywXpLC6"
+version = "UG2rQTsV"

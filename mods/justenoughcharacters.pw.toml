@@ -1,13 +1,13 @@
 name = "JustEnoughCharacters"
-filename = "jecharacters-1.21.1-neoforge-4.5.27.jar"
+filename = "jecharacters-1.21.1-neoforge-5.1.1.jar"
 side = "client"
 
 [download]
-url = "https://cdn.modrinth.com/data/I7k4B65h/versions/dxkstU4u/jecharacters-1.21.1-neoforge-4.5.27.jar"
+url = "https://cdn.modrinth.com/data/I7k4B65h/versions/KnaYGJ3h/jecharacters-1.21.1-neoforge-5.1.1.jar"
 hash-format = "sha512"
-hash = "316212e9aec82230d49dc02ce084a051088543af1ac87e6ec4ce90809e7b2b05d02500e8f7c4f5c151ab04d04bc9a4e86048755ede908e002e803513bf379427"
+hash = "e67d4b081307d71065862553c97a9310fd636c3b74315df28c2148e0bc7313ecc84db3178a18c4b34198e5ef1028791f6660c1fa572b5c8667d906decb463c70"
 
 [update]
 [update.modrinth]
 mod-id = "I7k4B65h"
-version = "dxkstU4u"
+version = "KnaYGJ3h"
