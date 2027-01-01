@@ -12,3 +12,5 @@ build.sh
 release.sh
 client-overrides/
 server-overrides/
+tools/
+upgrade_logs.md

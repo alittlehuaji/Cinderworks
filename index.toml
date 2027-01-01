@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "CHANGELOG.md"
+hash = "9d65c258a21228693731264aa7d8aa20cf0f5ee602302926459ff8ac516a5e03"
+
+[[files]]
 file = "mods/advancedae.pw.toml"
 hash = "44791600b6d51fed024525689166334f8e3bc97cce2acef9190f244319ea6cf8"
 metafile = true
@@ -769,7 +773,3 @@ metafile = true
 file = "shaderpacks/photon-shader.pw.toml"
 hash = "e9112a2da03f65451c8c949331d71b92546bbd75ff78eac554d27f6c41e1ba29"
 metafile = true
-
-[[files]]
-file = "upgrade_logs.md"
-hash = "4d32aafe404dd8b49ac04832592b7117d849b95f54d8d42e4c75226eb7e49ff4"

@@ -215,12 +215,12 @@ packwiz modrinth export
 
 ## 自动发布脚本 `release.sh`
 
-`release.sh` 以 `pack.toml` 的 `version` 为唯一版本来源，自动同步窗口标题、刷新 Packwiz 索引、执行发布前构建，并创建本地发布提交与版本标签。各阶段由独立函数实现，任一阶段失败都会立即停止，且不会自动删除已经生成的版本文件改动
+`release.sh` 以 `pack.toml` 的 `version` 为唯一版本来源，自动刷新 Packwiz 索引、执行发布前构建，并创建本地发布提交与版本标签。各阶段由独立函数实现，任一阶段失败都会立即停止，且不会自动删除已经生成的版本文件改动
 
 ### 发布前准备
 
 1. 在 `pack.toml` 中修改 `version`，版本必须符合 SemVer，例如 `1.3.0` 或 `1.3.0-beta.1`
-2. 确认除 `pack.toml`、`index.toml` 和窗口标题配置外没有未提交改动
+2. 确认除 `pack.toml` 和 `index.toml`外没有未提交改动
 3. 确认本地已安装 `git`、`packwiz` 以及 `build.sh` 所需依赖
 
 ### 用法
@@ -233,7 +233,7 @@ packwiz modrinth export
 ./release.sh --push
 ```
 
-默认模式不会访问远程仓库。脚本完成后会输出对应的原子推送命令，标签使用 `v<version>` 格式，例如版本 `1.3.0` 对应标签 `v1.3.0`
+默认模式不会推送 Git 提交和标签，但构建仍需联网。脚本完成后会输出对应的原子推送命令，标签使用 `v<version>` 格式，例如版本 `1.3.0` 对应标签 `v1.3.0`
 
 推送标签后，`.github/workflows/release.yml` 会构建 `.mrpack` 并创建 GitHub Release。通过 GitHub 页面手动触发该工作流时只会生成构建产物，不会创建 Release
 
@@ -241,22 +241,21 @@ packwiz modrinth export
 
 | 步骤 | 阶段 | 说明 |
 | --- | --- | --- |
-| `[1/10]` | 检查依赖 | 检查发布所需命令与项目文件 |
-| `[2/10]` | 检查 Git 仓库状态 | 拒绝 detached HEAD、未完成的 Git 操作、未跟踪文件和发布范围外的改动 |
-| `[3/10]` | 读取并校验版本 | 从 `pack.toml` 精确读取唯一的 `version` 字段并校验 SemVer |
-| `[4/10]` | 检查发布冲突 | 确认本地不存在同版本标签 |
-| `[5/10]` | 同步窗口标题 | 原子更新 `customwindowtitle-client.toml` 并重新读取结果进行精确校验 |
-| `[6/10]` | 刷新 Packwiz 索引 | 执行 `packwiz refresh` |
-| `[7/10]` | 验证版本文件 | 确认只修改了允许的发布文件，且两个版本字段完全一致 |
-| `[8/10]` | 执行发布前构建 | 调用 `build.sh` 在临时目录生成并验证 `.mrpack` |
-| `[9/10]` | 创建发布提交与标签 | 仅暂存允许的发布文件，提交信息形如 `chore: 更新版本至 v1.3.0` |
-| `[10/10]` | 推送发布 | 仅在指定 `--push` 时原子推送当前分支与版本标签 |
+| `[1/9]` | 检查依赖 | 检查发布所需命令与项目文件 |
+| `[2/9]` | 检查 Git 仓库状态 | 拒绝 detached HEAD、未完成的 Git 操作、未跟踪文件和发布范围外的改动 |
+| `[3/9]` | 读取并校验版本 | 从 `pack.toml` 精确读取唯一的 `version` 字段并校验 SemVer |
+| `[4/9]` | 检查发布冲突 | 检查标签冲突，允许重试指向当前提交且版本文件未变的同名规范标签 |
+| `[5/9]` | 刷新 Packwiz 索引 | 执行 `packwiz refresh` |
+| `[6/9]` | 验证版本文件 | 确认只修改了允许的发布文件，且刷新前后的版本一致 |
+| `[7/9]` | 执行发布前构建 | 调用 `build.sh` 在临时目录生成并验证 `.mrpack` |
+| `[8/9]` | 创建发布提交与标签 | 仅暂存允许的发布文件，提交信息形如 `chore: 更新版本至 v1.3.0` |
+| `[9/9]` | 推送发布 | 仅在指定 `--push` 时原子推送当前分支与版本标签 |
 
 脚本使用 Bash 严格模式和统一错误处理。预期的校验错误会显示当前阶段和具体原因，未预期的命令失败还会显示行号、命令与状态码；临时文件会自动清理，但工作区中的版本文件改动会保留，方便排查后重新执行。脚本不会调用 `git reset --hard` 或 `git clean`
 
 ## 自动化构建脚本 `build.sh`
 
-`build.sh` 用于一键导出 Modrinth 整合包（`.mrpack`），并自动完成两类额外工作：从 GitHub Releases 拉取、校验并嵌入外部资源包（如汉化资源包）；将仓库的 `client-overrides/` 等覆盖目录以正确的顶层路径注入整合包。相比手动执行 `packwiz modrinth export`，脚本额外完成版本标签一致性校验、索引一致性校验、资源包下载与 SHA-256 校验、ZIP 完整性校验，以及 overrides 目录的手动注入
+`build.sh` 用于一键导出 Modrinth 整合包（`.mrpack`），并自动完成两类额外工作：从 GitHub Releases 拉取、校验并嵌入外部资源包（如汉化资源包）；将仓库的 `client-overrides/` 等覆盖目录以正确的顶层路径注入整合包。相比手动执行 `packwiz modrinth export`，脚本额外完成版本校验与窗口标题渲染、索引一致性校验、资源包下载与 SHA-256 校验、ZIP 完整性校验，以及 overrides 目录的手动注入
 
 ### 依赖
 
@@ -264,6 +263,7 @@ packwiz modrinth export
 
 | 命令 | 用途 |
 | --- | --- |
+| `python3`（3.11+） | 使用标准库解析 TOML、校验版本和渲染标题 |
 | `packwiz` | 刷新索引、导出整合包 |
 | `curl` | 下载 GitHub Release 资源 |
 | `jq` | 解析 GitHub API 响应 |
@@ -298,7 +298,7 @@ packwiz modrinth export
 
 | 步骤 | 阶段 | 说明 |
 | --- | --- | --- |
-| `[1/5]` | 校验版本标签 | 从 `pack.toml` 与窗口标题配置中分别提取版本并进行完整字符串比较。文件缺失、字段格式不正确或版本不一致都会中止构建 |
+| `[1/5]` | 校验版本并生成窗口标题 | 校验 SemVer，在临时目录渲染标题。失败时保留已有产物 |
 | `[2/5]` | 检查 Packwiz 索引 | 执行 `packwiz refresh` 并比对 `pack.toml`、`index.toml` 是否发生变化。若索引已过期（即 refresh 产生了未提交的变更），报错提示先提交变更再重试，避免导出与仓库状态不一致的产物 |
 | `[3/5]` | 导出 Modrinth 整合包 | 调用 `packwiz modrinth export` 生成基础 `.mrpack` |
 | `[4/5]` | 下载并校验资源包 | 逐个从配置的 GitHub Releases 下载资源包，校验 SHA-256 摘要与 ZIP 完整性后放入临时嵌入目录 |
@@ -306,17 +306,21 @@ packwiz modrinth export
 
 构建结束后会打印实际嵌入的资源包文件名与最终产物路径
 
-### 版本标签校验
+### 版本与窗口标题
 
-`pack.toml` 的 `version` 是整合包版本的唯一来源。构建开始时，脚本从窗口标题的固定格式中提取版本，并与 `pack.toml` 进行完整字符串比较。因此 `1.2.0-beta.3` 不会误匹配 `1.2.0-beta.33`
+只需修改 `pack.toml` 顶层的 `version`，使用无 `v` 前缀的 SemVer。发布脚本创建带 `v` 的标签，CI 也接受无前缀标签。标签去掉可选的 `v` 后必须与整合包版本完全一致，包括预发布标识和构建元数据。
 
-窗口标题配置路径在脚本顶部集中维护：
+在仓库根目录运行以下命令。校验失败时工具向标准错误输出原因并返回非零状态码。
 
-```bash
-readonly WINDOW_TITLE_FILE="client-overrides/config/customwindowtitle-client.toml"
+```sh
+python3 tools/version.py get
+python3 tools/version.py tag
+python3 tools/version.py check-tag "$(python3 tools/version.py tag)"
+python3 tools/version.py is-prerelease
+python3 -m unittest discover -s tools
 ```
 
-窗口标题必须保持 `Cinderworks <version> based on Minecraft ...` 格式。文件不存在、标题格式发生变化或提取出的版本与 `pack.toml` 不一致时，构建会在导出前终止
+`client-overrides/config/customwindowtitle-client.toml` 是模板，`title` 中必须有且仅有一个 `@PACK_VERSION@`。构建时用 `render-title` 将结果写入新的临时文件，保留游戏使用的 `{mcversion}`。直接复制源码模板会显示占位符，手动测试时可用 `python3 tools/version.py render-title <新文件路径>` 生成配置。
 
 ### overrides 目录处理
 
@@ -325,7 +329,7 @@ packwiz 导出时会将仓库根目录的所有文件塞进 `.mrpack` 的 `overr
 为避免此问题，脚本采用 **packwiz 只管模组、overrides 由脚本手动注入** 的分工：
 
 1. `.packwizignore` 中排除 `client-overrides/` 与 `server-overrides/`，使 packwiz 完全不索引这两个目录
-2. packwiz 导出基础 `.mrpack` 后，脚本在仓库根目录用 `zip -r` 将这两个目录以顶层路径直接写入整合包
+2. packwiz 导出基础 `.mrpack` 后，脚本在仓库根目录用 `zip -r` 将这两个目录以顶层路径写入整合包，排除标题模板，再注入临时目录中的实际标题和资源包
 
 涉及的 overrides 目录在脚本顶部的 `OVERRIDE_DIRS` 数组中声明：
 

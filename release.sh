@@ -7,27 +7,21 @@ shopt -s inherit_errexit
 readonly PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly PACK_FILE="pack.toml"
 readonly INDEX_FILE="index.toml"
-readonly WINDOW_TITLE_FILE="client-overrides/config/customwindowtitle-client.toml"
 readonly BUILD_SCRIPT="build.sh"
 readonly RELEASE_REMOTE="origin"
-readonly TOTAL_STEPS=10
-readonly SEMVER_REGEX='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-([0-9A-Za-z-]+)(\.[0-9A-Za-z-]+)*)?(\+([0-9A-Za-z-]+)(\.[0-9A-Za-z-]+)*)?$'
+readonly TOTAL_STEPS=9
 
 declare -ra RELEASE_FILES=(
   "$PACK_FILE"
   "$INDEX_FILE"
-  "$WINDOW_TITLE_FILE"
 )
 
 CURRENT_STEP="初始化"
 CURRENT_BRANCH=""
 PACK_VERSION=""
-EXPECTED_PACK_VERSION=""
-WINDOW_TITLE_VERSION=""
 TAG_NAME=""
 RELEASE_COMMIT=""
 TEMP_DIR=""
-SYNC_TEMP_FILE=""
 PUSH_RELEASE=false
 STEP_NUMBER=0
 
@@ -55,9 +49,6 @@ cleanup() {
   local exit_code="$?"
 
   trap - EXIT
-  if [[ -n "$SYNC_TEMP_FILE" ]]; then
-    rm -f -- "$SYNC_TEMP_FILE" || true
-  fi
   if [[ -n "$TEMP_DIR" ]]; then
     rm -rf -- "$TEMP_DIR" || true
   fi
@@ -71,7 +62,7 @@ usage() {
   cat <<'EOF'
 用法: ./release.sh [--push]
 
-从 pack.toml 读取版本，更新窗口标题，验证构建并创建本地发布提交与标签
+从 pack.toml 读取版本，刷新索引，验证构建并创建本地发布提交与标签
 
 选项:
   --push     创建提交与标签后，原子推送当前分支和标签到 origin
@@ -112,13 +103,12 @@ initialize() {
 check_requirements() {
   local command
 
-  for command in bash git packwiz sed mktemp chmod mv; do
+  for command in bash git packwiz python3 mktemp; do
     command -v "$command" >/dev/null 2>&1 || die "未找到必要命令: $command"
   done
 
   [[ -f "$PACK_FILE" ]] || die "缺少版本文件: $PACK_FILE"
   [[ -f "$INDEX_FILE" ]] || die "缺少索引文件: $INDEX_FILE"
-  [[ -f "$WINDOW_TITLE_FILE" ]] || die "缺少窗口标题配置: $WINDOW_TITLE_FILE"
   [[ -f "$BUILD_SCRIPT" ]] || die "缺少构建脚本: $BUILD_SCRIPT"
 }
 
@@ -177,43 +167,6 @@ check_repository_state() {
   fi
 }
 
-read_pack_version() {
-  local -a versions=()
-
-  mapfile -t versions < <(
-    sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)"[[:space:]]*$/\1/p' "$PACK_FILE"
-  )
-
-  ((${#versions[@]} == 1)) ||
-    die "$PACK_FILE 中必须恰好包含一个有效的 version 字段"
-  PACK_VERSION="${versions[0]}"
-}
-
-validate_pack_version() {
-  local release_core
-  local prerelease
-  local identifier
-  local -a identifiers=()
-
-  [[ "$PACK_VERSION" =~ $SEMVER_REGEX ]] ||
-    die "版本号不符合语义化版本规范: $PACK_VERSION"
-
-  release_core="${PACK_VERSION%%+*}"
-  if [[ "$release_core" == *-* ]]; then
-    prerelease="${release_core#*-}"
-    IFS='.' read -r -a identifiers <<< "$prerelease"
-    for identifier in "${identifiers[@]}"; do
-      if [[ "$identifier" =~ ^[0-9]+$ && "$identifier" != "0" && "$identifier" == 0* ]]; then
-        die "预发布数字标识不能包含前导零: $identifier"
-      fi
-    done
-  fi
-
-  EXPECTED_PACK_VERSION="$PACK_VERSION"
-  TAG_NAME="v$PACK_VERSION"
-  printf '发布版本: %s\n' "$PACK_VERSION"
-}
-
 check_release_conflicts() {
   local candidate_tag
 
@@ -246,46 +199,6 @@ release_files_need_commit() {
   return 1
 }
 
-read_window_title_version() {
-  local source_file="$1"
-  local -a versions=()
-
-  mapfile -t versions < <(
-    sed -nE "s/^title[[:space:]]*=[[:space:]]*'Cinderworks ([^']+) based on Minecraft [^']*'[[:space:]]*$/\\1/p" \
-      "$source_file"
-  )
-
-  ((${#versions[@]} == 1)) ||
-    die "$source_file 中必须恰好包含一个符合格式的 title 字段"
-  WINDOW_TITLE_VERSION="${versions[0]}"
-}
-
-sync_window_title() {
-  local previous_version
-
-  read_window_title_version "$WINDOW_TITLE_FILE"
-  previous_version="$WINDOW_TITLE_VERSION"
-
-  if [[ "$previous_version" == "$PACK_VERSION" ]]; then
-    printf '窗口标题版本已经是 %s，无需修改\n' "$PACK_VERSION"
-    return 0
-  fi
-
-  SYNC_TEMP_FILE="$(mktemp "${WINDOW_TITLE_FILE}.tmp.XXXXXX")"
-  sed -E \
-    "s|^(title[[:space:]]*=[[:space:]]*'Cinderworks )[^']+( based on Minecraft [^']*'[[:space:]]*)$|\\1${PACK_VERSION}\\2|" \
-    "$WINDOW_TITLE_FILE" > "$SYNC_TEMP_FILE"
-  chmod --reference="$WINDOW_TITLE_FILE" "$SYNC_TEMP_FILE"
-
-  read_window_title_version "$SYNC_TEMP_FILE"
-  [[ "$WINDOW_TITLE_VERSION" == "$PACK_VERSION" ]] ||
-    die "窗口标题版本更新失败，期望 $PACK_VERSION，实际 $WINDOW_TITLE_VERSION"
-
-  mv -- "$SYNC_TEMP_FILE" "$WINDOW_TITLE_FILE"
-  SYNC_TEMP_FILE=""
-  printf '窗口标题版本: %s -> %s\n' "$previous_version" "$PACK_VERSION"
-}
-
 refresh_packwiz_index() {
   packwiz refresh
 }
@@ -293,13 +206,10 @@ refresh_packwiz_index() {
 verify_release_changes() {
   check_changed_paths
 
-  read_pack_version
-  [[ "$PACK_VERSION" == "$EXPECTED_PACK_VERSION" ]] ||
-    die "刷新索引后版本发生变化: $EXPECTED_PACK_VERSION -> $PACK_VERSION"
-
-  read_window_title_version "$WINDOW_TITLE_FILE"
-  [[ "$WINDOW_TITLE_VERSION" == "$PACK_VERSION" ]] ||
-    die "窗口标题版本不一致: $WINDOW_TITLE_VERSION != $PACK_VERSION"
+  local refreshed_version
+  refreshed_version="$(python3 tools/version.py get)" || die "无法读取有效的整合包版本"
+  [[ "$refreshed_version" == "$PACK_VERSION" ]] ||
+    die "刷新索引后版本发生变化: $PACK_VERSION -> $refreshed_version"
 
   printf '版本文件与 Packwiz 索引校验通过\n'
 }
@@ -379,14 +289,12 @@ main() {
   check_repository_state
 
   start_step "读取并校验版本"
-  read_pack_version
-  validate_pack_version
+  PACK_VERSION="$(python3 tools/version.py get)" || die "无法读取有效的整合包版本"
+  TAG_NAME="$(python3 tools/version.py tag)" || die "无法生成发布标签"
+  printf '发布版本: %s\n' "$PACK_VERSION"
 
   start_step "检查发布冲突"
   check_release_conflicts
-
-  start_step "同步窗口标题"
-  sync_window_title
 
   start_step "刷新 Packwiz 索引"
   refresh_packwiz_index
